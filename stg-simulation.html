@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STG Network Simulation — Steam &amp; Electrical</title>
+<style>
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#eef2f7;margin:0;padding:14px;}
+  .diagram{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #dfe5ee;border-radius:10px;padding:8px;}
+  svg{width:100%;height:auto;display:block;}
+  .bk,.vlv,.ctl,.motor,.editable{cursor:pointer;}
+  .bk:hover,.vlv:hover,.motor:hover{filter:brightness(1.25);}
+  .ctl:hover circle,.ctl:hover rect{fill:#1b2a5e;} .ctl:hover text{fill:#fff;}
+  .editable:hover{text-decoration:underline;}
+  text{font-family:"Segoe UI",Tahoma,Arial,sans-serif;}
+  .ro{font-weight:700;font-variant-numeric:tabular-nums;}
+</style>
+</head>
+<body>
+</div>
+
+<div class="diagram">
+  <svg id="sv" viewBox="0 0 960 590" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrGray" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L9,5 L0,10 Z" fill="#555"/>
+      </marker>
+    </defs>
+
+    <!-- in-diagram metrics -->
+    <text x="952" y="28" font-size="20" font-weight="800" text-anchor="end" id="mHz" fill="#1e8e3e">60.00 Hz</text>
+    <text x="952" y="44" font-size="11" text-anchor="end" class="ro" id="mStats" fill="#16233f"></text>
+    <text x="14" y="578" font-size="11" id="mStatus" fill="#6b7790">Simulation started</text>
+    <g id="svgReset" class="ctl">
+      <rect x="880" y="52" width="72" height="20" rx="10" fill="#fff" stroke="#1b2a5e" stroke-width="1.4"/>
+      <text x="916" y="66" font-size="11" font-weight="700" text-anchor="middle" fill="#1b2a5e">RESET</text>
+    </g>
+    <line x1="366" y1="60" x2="366" y2="555" stroke="#555" stroke-width="1.5" stroke-dasharray="13 5 2 5"/>
+    <text x="205" y="78" font-size="19" font-weight="700" fill="#f0b41e" text-anchor="middle" letter-spacing="3">STEAM</text>
+    <text x="520" y="78" font-size="19" font-weight="700" fill="#f0b41e" text-anchor="middle" letter-spacing="1">Electrical</text>
+
+    <!-- Boiler + control -->
+    <g>
+      <rect x="27" y="20" width="34" height="62" rx="6" fill="#dfe5ec" stroke="#8c97a5"/>
+      <rect x="36" y="10" width="16" height="12" rx="2" fill="#9aa5b1" stroke="#8c97a5"/>
+      <text x="44" y="42" font-size="7.5" text-anchor="middle" fill="#444" font-weight="600">Boiler</text>
+      <path d="M39,74 Q36,64 41,59 Q40,67 44,69 Q42,60 48,55 Q47,64 51,67 Q52,61 54,59 Q56,68 50,75 Q45,78 39,74 Z" fill="#f39c12"/>
+    </g>
+    <text x="70" y="32" font-size="11" class="ro editable" fill="#16233f" id="roBoiler" data-ctl="boiler">380 t/h</text>
+
+    <!-- VHP -->
+    <text x="58" y="142" font-size="13" font-weight="700" fill="#1b2a5e">VHP HEADER</text>
+    <text x="58" y="156" font-size="11" class="ro" fill="#1b2a5e" id="roVhp">105 bar</text>
+    <path d="M44,82 V408" stroke="#1b2a5e" stroke-width="8" fill="none"/>
+    <g stroke="#1b2a5e" stroke-width="8" fill="none" stroke-linejoin="round">
+      <path d="M44,162 H263 V192"/><path d="M44,272 H263 V302"/><path d="M44,382 H263 V412"/>
+    </g>
+    <g id="vC" class="vlv"><path d="M229,156 L238,162 L229,168 Z M247,156 L238,162 L247,168 Z" fill="#fff" stroke="#1b2a5e" stroke-width="1.6"/></g>
+    <g id="vB" class="vlv"><path d="M229,266 L238,272 L229,278 Z M247,266 L238,272 L247,278 Z" fill="#fff" stroke="#1b2a5e" stroke-width="1.6"/></g>
+    <g id="vA" class="vlv"><path d="M229,376 L238,382 L229,388 Z M247,376 L238,382 L247,388 Z" fill="#fff" stroke="#1b2a5e" stroke-width="1.6"/></g>
+
+    <!-- 69% letdown -->
+    <g id="vLd" class="vlv" transform="translate(44,416)">
+      <path d="M-7,-9 L0,0 L7,-9 Z M-7,9 L0,0 L7,9 Z" fill="#fff" stroke="#1b2a5e" stroke-width="1.7"/>
+    </g>
+    <text x="64" y="412" font-size="12" font-weight="700" fill="#16233f" class="editable" id="roLd" data-ctl="ld">69%</text>
+    <text x="64" y="425" font-size="10" class="ro" fill="#b34700" id="roLdF">173 t/h</text>
+
+    <!-- HP header -->
+    <path d="M44,424 V505" stroke="#e87722" stroke-width="8"/>
+    <path d="M40,505 H240" stroke="#e87722" stroke-width="8"/>
+    <text x="28" y="527" font-size="13" font-weight="700" fill="#e87722">HP HEADER</text>
+    <text x="130" y="527" font-size="11" class="ro" fill="#b34700" id="roHp">43 bar</text>
+    <text x="28" y="543" font-size="10.5" fill="#6b7790">Plants demand:</text>
+    <text x="108" y="543" font-size="10.5" class="ro editable" fill="#16233f" id="roHpd" data-ctl="hpd">220 t/h</text>
+
+    <!-- extraction + crossovers -->
+    <g stroke="#e87722" stroke-width="7" fill="none" stroke-linejoin="round">
+      <path d="M270,230 V252 H175 V259 A13,13 0 0 0 175,285 V369 A13,13 0 0 0 175,395 V505"/>
+      <path d="M270,340 V362 H200 V369 A13,13 0 0 0 200,395 V505"/>
+      <path d="M270,450 V472 H225 V505"/>
+      <path d="M278,191 V177 H328 V188"/>
+      <path d="M278,301 V287 H328 V298"/>
+      <path d="M278,411 V397 H328 V408"/>
+    </g>
+    <g id="xC" class="vlv"><path d="M287,171 L296,177 L287,183 Z M305,171 L296,177 L305,183 Z" fill="#fff" stroke="#1b2a5e" stroke-width="1.6"/></g>
+    <g id="xB" class="vlv"><path d="M287,281 L296,287 L287,293 Z M305,281 L296,287 L305,293 Z" fill="#fff" stroke="#1b2a5e" stroke-width="1.6"/></g>
+    <g id="xA" class="vlv"><path d="M287,391 L296,397 L287,403 Z M305,391 L296,397 L305,403 Z" fill="#fff" stroke="#1b2a5e" stroke-width="1.6"/></g>
+    <text x="216" y="151" font-size="10.5" class="ro editable" fill="#1b2a5e" paint-order="stroke" stroke="#fff" stroke-width="3" id="roVC" data-ctl="vC" text-anchor="end">0%</text>
+    <text x="216" y="261" font-size="10.5" class="ro editable" fill="#1b2a5e" paint-order="stroke" stroke="#fff" stroke-width="3" id="roVB" data-ctl="vB" text-anchor="end">65%</text>
+    <text x="216" y="371" font-size="10.5" class="ro editable" fill="#1b2a5e" paint-order="stroke" stroke="#fff" stroke-width="3" id="roVA" data-ctl="vA" text-anchor="end">65%</text>
+
+    <!-- STG trains -->
+    <g id="trC">
+      <path d="M240,195 L292,187 L292,233 L240,225 Z" fill="#f6b26b" stroke="#c0571a" stroke-width="2"/>
+      <text x="266" y="215" font-size="13" font-weight="700" text-anchor="middle" fill="#7e3a00">HP</text>
+      <path d="M302,193 L354,179 L354,241 L302,227 Z" fill="#ee8f33" stroke="#b34700" stroke-width="2"/>
+      <text x="328" y="215" font-size="13" font-weight="700" text-anchor="middle" fill="#5e2c00">LP</text>
+      <line x1="292" y1="210" x2="302" y2="210" stroke="#16233f" stroke-width="3"/>
+      <line x1="354" y1="210" x2="379" y2="210" stroke="#16233f" stroke-width="2.4"/>
+      <circle id="genC" cx="392" cy="210" r="13" fill="#aed6f1" stroke="#2e86c1" stroke-width="2.4"/>
+      <path d="M385,210 q3.5,-5 7,0 q3.5,5 7,0" stroke="#1b4f72" stroke-width="1.8" fill="none"/>
+      <text x="408" y="197" font-size="12.5" font-weight="700" fill="#2e86c1">STG-C</text>
+      <text x="408" y="240" font-size="11" class="ro" fill="#16233f" id="roPC">0.0 MW</text>
+      <text x="408" y="252" font-size="9.5" class="ro" fill="#b34700" id="roMC">0 t/h</text>
+    </g>
+    <g id="trB">
+      <path d="M240,305 L292,297 L292,343 L240,335 Z" fill="#f6b26b" stroke="#c0571a" stroke-width="2"/>
+      <text x="266" y="325" font-size="13" font-weight="700" text-anchor="middle" fill="#7e3a00">HP</text>
+      <path d="M302,303 L354,289 L354,351 L302,337 Z" fill="#ee8f33" stroke="#b34700" stroke-width="2"/>
+      <text x="328" y="325" font-size="13" font-weight="700" text-anchor="middle" fill="#5e2c00">LP</text>
+      <line x1="292" y1="320" x2="302" y2="320" stroke="#16233f" stroke-width="3"/>
+      <line x1="354" y1="320" x2="379" y2="320" stroke="#16233f" stroke-width="2.4"/>
+      <circle id="genB" cx="392" cy="320" r="13" fill="#aed6f1" stroke="#2e86c1" stroke-width="2.4"/>
+      <path d="M385,320 q3.5,-5 7,0 q3.5,5 7,0" stroke="#1b4f72" stroke-width="1.8" fill="none"/>
+      <text x="408" y="307" font-size="12.5" font-weight="700" fill="#2e86c1">STG-B</text>
+      <text x="408" y="350" font-size="11" class="ro" fill="#16233f" id="roPB">0.0 MW</text>
+      <text x="408" y="362" font-size="9.5" class="ro" fill="#b34700" id="roMB">0 t/h</text>
+    </g>
+    <g id="trA">
+      <path d="M240,415 L292,407 L292,453 L240,445 Z" fill="#f6b26b" stroke="#c0571a" stroke-width="2"/>
+      <text x="266" y="435" font-size="13" font-weight="700" text-anchor="middle" fill="#7e3a00">HP</text>
+      <path d="M302,413 L354,399 L354,461 L302,447 Z" fill="#ee8f33" stroke="#b34700" stroke-width="2"/>
+      <text x="328" y="435" font-size="13" font-weight="700" text-anchor="middle" fill="#5e2c00">LP</text>
+      <line x1="292" y1="430" x2="302" y2="430" stroke="#16233f" stroke-width="3"/>
+      <line x1="354" y1="430" x2="379" y2="430" stroke="#16233f" stroke-width="2.4"/>
+      <circle id="genA" cx="392" cy="430" r="13" fill="#aed6f1" stroke="#2e86c1" stroke-width="2.4"/>
+      <path d="M385,430 q3.5,-5 7,0 q3.5,5 7,0" stroke="#1b4f72" stroke-width="1.8" fill="none"/>
+      <text x="408" y="417" font-size="12.5" font-weight="700" fill="#2e86c1">STG-A</text>
+      <text x="408" y="460" font-size="11" class="ro" fill="#16233f" id="roPA">0.0 MW</text>
+      <text x="408" y="472" font-size="9.5" class="ro" fill="#b34700" id="roMA">0 t/h</text>
+    </g>
+
+    <!-- boxes -->
+    <rect x="480" y="181" width="277" height="72" rx="4" fill="#fffdf2" stroke="#f0b41e" stroke-width="4.5"/>
+    <rect x="480" y="338" width="275" height="92" rx="5" fill="#fff" stroke="#d35400" stroke-width="5"/>
+    <rect x="460" y="455" width="295" height="92" rx="5" fill="#fff" stroke="#d35400" stroke-width="5"/>
+
+    <!-- transformer -->
+    <line x1="569" y1="243" x2="569" y2="262" stroke="#16233f" stroke-width="2.4"/>
+    <circle cx="569" cy="273" r="11" fill="#fff" stroke="#555" stroke-width="2.6"/>
+    <circle cx="569" cy="288" r="11" fill="none" stroke="#555" stroke-width="2.6"/>
+    <line x1="569" y1="299" x2="569" y2="343" stroke="#16233f" stroke-width="2.4"/>
+    <text x="538" y="320" font-size="10" class="ro" fill="#16233f" id="roTrf" text-anchor="end">0 MW</text>
+
+    <!-- MARAFIQ LINK -->
+    <path id="lnLink" d="M697,243 V303 H833 V440 H637 V458" stroke="#1b2a5e" stroke-width="3.4" fill="none" stroke-linejoin="round"/>
+    <text x="706" y="271" font-size="11.5" font-weight="700" fill="#f0b41e">MARAFIQ LINK</text>
+    <text x="706" y="284" font-size="9.5" fill="#6b7790">Internal grid:</text>
+    <text x="762" y="284" font-size="10" class="ro editable" fill="#16233f" id="roInt" data-ctl="int">0 MW</text>
+    <text x="838" y="370" font-size="10" class="ro" fill="#1b2a5e" id="roLink">0 MW</text>
+
+    <!-- feeder -->
+    <line id="lnFeed" x1="547" y1="378" x2="547" y2="458" stroke="#16233f" stroke-width="2.4"/>
+
+    <!-- generator lines -->
+    <g stroke="#5ba7d9" stroke-width="3.2" fill="none" stroke-linejoin="round">
+      <path id="lnC" d="M405,210 H474 V308 H686 V343"/>
+      <path id="lnB" d="M405,320 H532 V343"/>
+      <path id="lnA" d="M405,430 H457 V328 H502 V343"/>
+    </g>
+
+    <!-- SS82 -->
+    <text x="617" y="146" font-size="12.5" font-weight="700" fill="#f0b41e" text-anchor="middle">MARAFIQ SUPPLY</text>
+    <text x="617" y="133" font-size="10" class="ro" fill="#16233f" text-anchor="middle" id="roImp">0 MW</text>
+    <line x1="589" y1="152" x2="589" y2="188" stroke="#16233f" stroke-width="2.4"/>
+    <line x1="645" y1="152" x2="645" y2="188" stroke="#16233f" stroke-width="2.4"/>
+    <line id="bus82L" x1="492" y1="217" x2="611" y2="217" stroke="#e8b400" stroke-width="3"/>
+    <line id="bus82R" x1="627" y1="217" x2="745" y2="217" stroke="#e8b400" stroke-width="3"/>
+    <rect id="bkM1" class="bk" x="580" y="188" width="18" height="18" fill="#1b2a5e" stroke="#1b2a5e" stroke-width="2"/>
+    <line x1="589" y1="206" x2="589" y2="217" stroke="#16233f" stroke-width="2.4"/>
+    <rect id="bkM2" class="bk" x="636" y="188" width="18" height="18" fill="#1b2a5e" stroke="#1b2a5e" stroke-width="2"/>
+    <line x1="645" y1="206" x2="645" y2="217" stroke="#16233f" stroke-width="2.4"/>
+    <rect id="bkTie82" class="bk" x="611" y="209" width="16" height="16" fill="#fff" stroke="#e8b400" stroke-width="2.6"/>
+    <line x1="569" y1="217" x2="569" y2="225" stroke="#16233f" stroke-width="2.4"/>
+    <rect id="bk82Trf" class="bk" x="560" y="225" width="18" height="18" fill="#1b2a5e" stroke="#1b2a5e" stroke-width="2"/>
+    <line x1="697" y1="217" x2="697" y2="225" stroke="#16233f" stroke-width="2.4"/>
+    <rect id="bk82Link" class="bk" x="688" y="225" width="18" height="18" fill="#1b2a5e" stroke="#1b2a5e" stroke-width="2"/>
+    <text x="769" y="214" font-size="14" font-weight="700" fill="#1b2a5e">SS82</text>
+    <text x="769" y="232" font-size="11" font-weight="700" fill="#f0b41e">Complex Supply</text>
+
+    <!-- SS70 -->
+    <line id="bus70L" x1="492" y1="378" x2="608" y2="378" stroke="#5ba7d9" stroke-width="3"/>
+    <line id="bus70R" x1="625" y1="378" x2="742" y2="378" stroke="#5ba7d9" stroke-width="3"/>
+    <rect id="bkA" class="bk" x="493" y="343" width="17" height="17" fill="#5ba7d9" stroke="#5ba7d9" stroke-width="2"/>
+    <line x1="502" y1="360" x2="502" y2="378" stroke="#5ba7d9" stroke-width="2.4"/>
+    <rect id="bkB" class="bk" x="523" y="343" width="17" height="17" fill="#5ba7d9" stroke="#5ba7d9" stroke-width="2"/>
+    <line x1="532" y1="360" x2="532" y2="378" stroke="#5ba7d9" stroke-width="2.4"/>
+    <rect id="bk70Trf" class="bk" x="560" y="343" width="17" height="17" fill="#5ba7d9" stroke="#5ba7d9" stroke-width="2"/>
+    <line x1="569" y1="360" x2="569" y2="378" stroke="#5ba7d9" stroke-width="2.4"/>
+    <rect id="bkC" class="bk" x="677" y="343" width="17" height="17" fill="#5ba7d9" stroke="#5ba7d9" stroke-width="2"/>
+    <line x1="686" y1="360" x2="686" y2="378" stroke="#5ba7d9" stroke-width="2.4"/>
+    <rect id="bkSec70" class="bk" x="608" y="369" width="17" height="17" fill="#5ba7d9" stroke="#5ba7d9" stroke-width="2"/>
+    <line x1="710" y1="380" x2="710" y2="394" stroke="#555" stroke-width="1.6" marker-end="url(#arrGray)"/>
+    <text x="710" y="406" font-size="9.5" fill="#2e86c1" text-anchor="middle">EMCC</text>
+    <text x="710" y="418" font-size="10" class="ro editable" fill="#16233f" text-anchor="middle" id="roEmcc" data-ctl="emcc">5 MW</text>
+    <text x="767" y="376" font-size="14" font-weight="700" fill="#1b2a5e">SS70</text>
+    <text x="767" y="392" font-size="10.5" class="ro" fill="#16233f" id="roGen">0 MW</text>
+
+    <!-- SS78 -->
+    <line id="bus78L" x1="472" y1="480" x2="588" y2="480" stroke="#5ba7d9" stroke-width="3"/>
+    <line id="bus78R" x1="602" y1="480" x2="744" y2="480" stroke="#5ba7d9" stroke-width="3"/>
+    <rect id="bk78L" class="bk" x="538" y="459" width="16" height="16" fill="#5ba7d9" stroke="#5ba7d9" stroke-width="2"/>
+    <line x1="546" y1="475" x2="546" y2="480" stroke="#5ba7d9" stroke-width="2.4"/>
+    <rect id="bk78R" class="bk" x="629" y="459" width="16" height="16" fill="#5ba7d9" stroke="#5ba7d9" stroke-width="2"/>
+    <line x1="637" y1="475" x2="637" y2="480" stroke="#5ba7d9" stroke-width="2.4"/>
+    <rect id="bkTie78" class="bk" x="588" y="473" width="14" height="14" fill="#fff" stroke="#5ba7d9" stroke-width="2.4"/>
+    <g id="motorsL"></g>
+    <g id="motorsR"></g>
+    <text x="500" y="541" font-size="10" class="ro" fill="#2e86c1" id="ro78L">18 MW</text>
+    <text x="700" y="541" font-size="10" class="ro" fill="#2e86c1" id="ro78R">32 MW</text>
+    <text x="767" y="485" font-size="14" font-weight="700" fill="#1b2a5e">SS78</text>
+    <g id="ctls"></g>
+  </svg>
+  </div>
+
+
+<script>
+"use strict";
+/* ====== model constants (YANSAB values) ====== */
+const RATED_IN=145, K_HP=0.1, K_LP=0.08, EXT_F=0.25, LD_MAX=250;
+const STG_MAX=23, TRF_LIM=45, LINK_LIM=60, EXP_LIM=25, IMP_LIM=60;
+const AUX70=2, CW=5, SW=4;
+
+const S={
+  boiler:380, hpd:220, ld:69,
+  v:{A:65,B:65,C:0},
+  xo:{A:true,B:true,C:true},
+  emcc:5, intDem:0,
+  bk:{M1:true,M2:true,Tie82:true,_82Trf:true,_82Link:true,
+      A:true,B:true,C:false,_70Trf:true,Sec70:true,_78L:true,_78R:true,Tie78:false},
+  mot:{L:[],R:[]},
+  f:60,fShown:60,P:{A:0,B:0,C:0},
+  shedEmcc:false, blackout:false, trfTimer:0, linkTimer:0,
+};
+function defMotors(){
+  S.mot.L=[{t:'CW',on:true},{t:'CW',on:true},{t:'SW',on:true},{t:'SW',on:true}];
+  S.mot.R=[{t:'CW',on:true},{t:'CW',on:true},{t:'CW',on:true},{t:'CW',on:true},{t:'SW',on:true},{t:'SW',on:true},{t:'SW',on:true}];
+}
+const motMW=m=>m.t==='CW'?CW:SW;
+const load78=side=>S.mot[side].reduce((s,m)=>s+(m.on?motMW(m):0),0);
+
+/* ====== topology ====== */
+const EDGES=[
+  ['M1','MQ1','S82L'],['M2','MQ2','S82R'],['Tie82','S82L','S82R'],
+  ['_82Trf','S82L','TRFm'],['_70Trf','TRFm','S70L'],
+  ['A','GA','S70L'],['B','GB','S70L'],['C','GC','S70R'],
+  ['Sec70','S70L','S70R'],['_78L','S70L','S78L'],
+  ['_82Link','S82R','LNK'],['_78R','LNK','S78R'],['Tie78','S78L','S78R'],
+];
+function comps(){
+  const par={},find=x=>par[x]===x?x:(par[x]=find(par[x]));
+  const ns=new Set(); EDGES.forEach(e=>{ns.add(e[1]);ns.add(e[2]);});
+  ns.forEach(n=>par[n]=n);
+  EDGES.forEach(([id,a,b])=>{if(S.bk[id])par[find(a)]=find(b);});
+  const m={}; ns.forEach(n=>{const r=find(n);(m[r]=m[r]||new Set()).add(n);});
+  return Object.values(m);
+}
+function sameComp(a,b){return comps().some(c=>c.has(a)&&c.has(b));}
+
+/* ====== steam ====== */
+function steamSolve(){
+  const req={A:S.v.A/100*RATED_IN,B:S.v.B/100*RATED_IN,C:S.v.C/100*RATED_IN};
+  const ldReq=S.ld/100*LD_MAX;
+  const tot=req.A+req.B+req.C+ldReq;
+  const pr=tot>0?Math.min(1,S.boiler/tot):1;
+  const m={A:req.A*pr,B:req.B*pr,C:req.C*pr}, ldFlow=ldReq*pr;
+  const ext={},lp={},Ps={};
+  for(const k of ['A','B','C']){
+    ext[k]=S.xo[k]?m[k]*EXT_F:m[k];
+    lp[k]=S.xo[k]?m[k]-ext[k]:0;
+    Ps[k]=Math.min(STG_MAX, m[k]*K_HP+lp[k]*K_LP);
+  }
+  const vhpP=105*Math.max(.35,Math.min(1.18,tot>0?S.boiler/tot:1.05));
+  const hpSup=ext.A+ext.B+ext.C+ldFlow;
+  const hpP=43*Math.max(.3,Math.min(1.25,S.hpd>0?hpSup/S.hpd:1.25));
+  return {m,ldFlow,Ps,vhpP,hpP};
+}
+
+/* ====== electrical ====== */
+function nodeLoad(n){
+  if(n==='S70L')return AUX70;
+  if(n==='S70R')return S.shedEmcc?0:S.emcc;
+  if(n==='S78L')return load78('L');
+  if(n==='S78R')return load78('R');
+  if(n==='LNK')return S.intDem;
+  return 0;
+}
+function elecSolve(st){
+  const cs=comps();
+  const out={islands:[],trfFlow:0,linkFlow:0,imp:0,exp:0,curt:0,live:{}};
+  for(const c of cs){
+    const grid=(c.has('MQ1')&&S.bk.M1)||(c.has('MQ2')&&S.bk.M2);
+    const canExp=grid&&c.has('LNK');
+    let cap=0;const gens=[];
+    for(const k of ['A','B','C'])if(c.has('G'+k)&&S.bk[k]){cap+=st.Ps[k];gens.push(k);}
+    let load=0;c.forEach(n=>load+=nodeLoad(n));
+    const isl={nodes:c,grid,cap,load,gens,gen:0,imp:0,exp:0,curt:0,dead:false};
+    if(grid){
+      if(cap<=load){isl.gen=cap;isl.imp=load-cap;}
+      else{const sur=cap-load;isl.exp=canExp?Math.min(sur,EXP_LIM):0;
+           isl.curt=sur-isl.exp;isl.gen=load+isl.exp;}
+    }else{
+      if(gens.length===0||cap<=0.1){isl.dead=true;}
+      else isl.gen=Math.min(cap,load);
+    }
+    out.islands.push(isl);
+    c.forEach(n=>out.live[n]=grid||(gens.length>0&&cap>0.1));
+    out.imp+=isl.imp;out.exp+=isl.exp;out.curt+=isl.curt;
+  }
+  function subNet(edgeId,start){
+    const adj={};EDGES.forEach(([id,a,b])=>{if(S.bk[id]&&id!==edgeId){(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a);}});
+    const seen=new Set([start]),q=[start];
+    while(q.length){const n=q.pop();(adj[n]||[]).forEach(x=>{if(!seen.has(x)){seen.add(x);q.push(x);}});}
+    const isl=out.islands.find(i=>i.nodes.has(start));if(!isl)return 0;
+    let net=0;
+    for(const k of ['A','B','C'])if(seen.has('G'+k)&&isl.gens.includes(k)){
+      const sh=isl.cap>0?st.Ps[k]/isl.cap:0;net+=isl.gen*sh;}
+    seen.forEach(n=>net-=nodeLoad(n));
+    if(seen.has('LNK'))net-=isl.exp;            // internal grid absorbs export at LNK
+    const mqs=['MQ1','MQ2'].filter(q2=>seen.has(q2)&&S.bk[q2==='MQ1'?'M1':'M2']);
+    const mqAll=['MQ1','MQ2'].filter(q2=>isl.nodes.has(q2)&&S.bk[q2==='MQ1'?'M1':'M2']);
+    if(mqAll.length)net+=isl.imp*(mqs.length/mqAll.length);
+    return net;
+  }
+  if(S.bk._70Trf&&S.bk._82Trf&&sameComp('S70L','S82L'))
+    out.trfFlow=subNet('_70Trf','S70L');     // + = SS70 exports upward
+  if(S.bk._82Link&&sameComp('S82R','LNK'))
+    out.linkFlow=-subNet('_82Link','LNK');   // + = toward link corridor
+  /* surplus pushed up the TRF that reaches the link corridor = export to internal grid */
+  if(out.trfFlow>0 && sameComp('S82L','LNK'))
+    out.exp=Math.max(out.exp, Math.min(out.trfFlow, EXP_LIM));
+  return out;
+}
+
+/* ====== logging / helpers ====== */
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+function log(msg,cls){
+  const t=new Date().toLocaleTimeString('en-GB');
+  const el=$('mStatus');
+  el.textContent='['+t+'] '+msg;
+  el.setAttribute('fill', cls==='bad'?'#c5221f':cls==='warn'?'#b7791f':cls==='ok'?'#1e8e3e':'#6b7790');
+  console.log('[sim]',msg);}
+const NAMES={M1:'Marafiq incomer 1',M2:'Marafiq incomer 2',Tie82:'SS82 bus tie',_82Trf:'Transformer feeder (SS82)',_82Link:'MARAFIQ LINK breaker',A:'STG-A breaker',B:'STG-B breaker',C:'STG-C breaker',_70Trf:'Transformer incomer (SS70)',Sec70:'SS70 bus section',_78L:'SS78 left incomer',_78R:'SS78 right incomer',Tie78:'SS78 bus tie'};
+function setBk(id,closed,reason){
+  if(closed){
+    const e=EDGES.find(e=>e[0]===id);
+    const a=comps().find(c=>c.has(e[1])), b=comps().find(c=>c.has(e[2]));
+    const liveA=[...a].some(n=>n.startsWith('MQ')||n.startsWith('G')), liveB=[...b].some(n=>n.startsWith('MQ')||n.startsWith('G'));
+    if(a!==b&&liveA&&liveB)log(`Synchronized & closed ${NAMES[id]}`,'ok');
+    else log(`Closed ${NAMES[id]}${reason?' — '+reason:''}`);
+  } else log(`Opened ${NAMES[id]}${reason?' — '+reason:''}`,reason?'warn':'');
+  S.bk[id]=closed;
+}
+
+/* ====== breakers / valves ====== */
+const BKMAP={bkM1:'M1',bkM2:'M2',bkTie82:'Tie82',bk82Trf:'_82Trf',bk82Link:'_82Link',bkA:'A',bkB:'B',bkC:'C',bk70Trf:'_70Trf',bkSec70:'Sec70',bk78L:'_78L',bk78R:'_78R',bkTie78:'Tie78'};
+Object.keys(BKMAP).forEach(el=>$(el).addEventListener('click',()=>{const k=BKMAP[el];setBk(k,!S.bk[k]);}));
+[['vA','A'],['vB','B'],['vC','C']].forEach(([el,k])=>$(el).addEventListener('click',()=>{
+  S.v[k]=S.v[k]>0?0:65;log(`STG-${k} inlet valve: ${S.v[k]}%`);}));
+$('vLd').addEventListener('click',()=>{S.ld=S.ld>0?0:69;log(`Letdown valve: ${S.ld}%`);});
+[['xA','A'],['xB','B'],['xC','C']].forEach(([el,k])=>$(el).addEventListener('click',()=>{
+  S.xo[k]=!S.xo[k];
+  log(`STG-${k} crossover: ${S.xo[k]?'open':'closed — all steam to extraction'}`,S.xo[k]?'':'warn');}));
+
+/* ====== on-diagram value controls (− / + / manual) ====== */
+const CTL={
+  boiler:{get:()=>S.boiler,set:v=>S.boiler=clamp(v,0,600),step:25,unit:' t/h',name:'Boiler output'},
+  hpd:{get:()=>S.hpd,set:v=>S.hpd=clamp(v,0,350),step:10,unit:' t/h',name:'HP plants demand'},
+  ld:{get:()=>S.ld,set:v=>S.ld=clamp(v,0,100),step:5,unit:'%',name:'Letdown valve'},
+  vA:{get:()=>S.v.A,set:v=>S.v.A=clamp(v,0,100),step:5,unit:'%',name:'STG-A inlet valve'},
+  vB:{get:()=>S.v.B,set:v=>S.v.B=clamp(v,0,100),step:5,unit:'%',name:'STG-B inlet valve'},
+  vC:{get:()=>S.v.C,set:v=>S.v.C=clamp(v,0,100),step:5,unit:'%',name:'STG-C inlet valve'},
+  emcc:{get:()=>S.emcc,set:v=>S.emcc=clamp(v,0,45),step:1,unit:' MW',name:'EMCC load'},
+  int:{get:()=>S.intDem,set:v=>S.intDem=clamp(v,0,25),step:1,unit:' MW',name:'Internal grid demand'},
+};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mkBtn(x,y,txt,fn){
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','ctl');
+  const c=document.createElementNS(NS,'circle');
+  c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',6.5);
+  c.setAttribute('fill','#fff');c.setAttribute('stroke','#1b2a5e');c.setAttribute('stroke-width','1.4');
+  const t=document.createElementNS(NS,'text');
+  t.setAttribute('x',x);t.setAttribute('y',y+3.6);t.setAttribute('text-anchor','middle');
+  t.setAttribute('font-size','11');t.setAttribute('font-weight','800');t.setAttribute('fill','#1b2a5e');
+  t.textContent=txt;
+  g.appendChild(c);g.appendChild(t);g.addEventListener('click',fn);
+  $('ctls').appendChild(g);
+}
+function addCtlPair(key,x,y){
+  const c=CTL[key];
+  mkBtn(x,y,'−',()=>{c.set(c.get()-c.step);log(`${c.name}: ${c.get()}${c.unit}`);});
+  mkBtn(x+16,y,'+',()=>{c.set(c.get()+c.step);log(`${c.name}: ${c.get()}${c.unit}`);});
+}
+addCtlPair('boiler',76,44);
+addCtlPair('hpd',168,539);
+addCtlPair('ld',112,408);
+addCtlPair('vC',256,148);
+addCtlPair('vB',256,258);
+addCtlPair('vA',256,368);
+addCtlPair('emcc',731,414);
+addCtlPair('int',800,292);
+document.querySelectorAll('.editable').forEach(el=>el.addEventListener('click',()=>{
+  const key=el.dataset.ctl,c=CTL[key];if(!c)return;
+  const v=prompt(`${c.name} (${c.unit.trim()||'%'}):`,c.get());
+  if(v!==null&&!isNaN(parseFloat(v))){c.set(parseFloat(v));log(`${c.name}: ${c.get()}${c.unit} (manual entry)`);}
+}));
+
+/* ====== motors (SS78) ====== */
+const MZ={L:{x0:484,xMax:584},R:{x0:610,xMax:744}};
+function renderMotors(){
+  for(const side of ['L','R']){
+    const g=$('motors'+side);g.innerHTML='';
+    const arr=S.mot[side],z=MZ[side];
+    const n=arr.length+1;
+    const step=Math.min(26,(z.xMax-z.x0)/Math.max(1,n-0.5));
+    arr.forEach((m,i)=>{
+      const x=z.x0+i*step;
+      const mg=document.createElementNS(NS,'g');mg.setAttribute('class','motor');
+      const col=m.on?(m.t==='CW'?'#2e86c1':'#7a52a8'):'#b9c2cc';
+      mg.innerHTML=`<line x1="${x}" y1="480" x2="${x}" y2="494" stroke="${col}" stroke-width="2"/>
+        <circle cx="${x}" cy="503" r="8.5" fill="#fff" stroke="${col}" stroke-width="2.2"/>
+        <text x="${x}" y="507" font-size="9" font-weight="800" text-anchor="middle" fill="${col}">M</text>
+        <text x="${x}" y="523" font-size="7.5" text-anchor="middle" fill="${col}">${m.t}</text>
+        <text x="${x}" y="532" font-size="7" text-anchor="middle" fill="${col}">${motMW(m)}MW</text>`;
+      mg.addEventListener('click',()=>{m.on=!m.on;
+        log(`${m.on?'Started':'Stopped'} ${m.t} motor (${motMW(m)} MW) — SS78 ${side==='L'?'left':'right'} bus`,m.on?'':'warn');
+        renderMotors();});
+      g.appendChild(mg);
+    });
+    /* add button */
+    const x=z.x0+arr.length*step;
+    const ag=document.createElementNS(NS,'g');ag.setAttribute('class','ctl');
+    ag.innerHTML=`<circle cx="${x}" cy="503" r="8" fill="#fff" stroke="#1e8e3e" stroke-width="1.6"/>
+      <text x="${x}" y="507.5" font-size="12" font-weight="800" text-anchor="middle" fill="#1e8e3e">+</text>`;
+    ag.addEventListener('click',()=>{
+      const t=(prompt('New motor type: CW (5 MW) or SW (4 MW)?','CW')||'').toUpperCase();
+      if(t==='CW'||t==='SW'){S.mot[side].push({t,on:true});
+        log(`Added ${t} motor on SS78 ${side==='L'?'left':'right'} bus`,'ok');renderMotors();}
+    });
+    g.appendChild(ag);
+  }
+}
+
+/* ====== reset ====== */
+$('svgReset').addEventListener('click',()=>{resetAll();
+  log('Reset to normal lineup: STG-A & B at 15 MW, STG-C standby, surplus auto-exported','ok');});
+function resetAll(){
+  Object.assign(S,{boiler:380,hpd:220,ld:69,emcc:5,intDem:0,f:60,fShown:60,shedEmcc:false,blackout:false,trfTimer:0,linkTimer:0});
+  Object.assign(S.v,{A:65,B:65,C:0});Object.assign(S.xo,{A:true,B:true,C:true});
+  Object.assign(S.bk,{M1:true,M2:true,Tie82:true,_82Trf:true,_82Link:true,A:true,B:true,C:false,_70Trf:true,Sec70:true,_78L:true,_78R:true,Tie78:false});
+  Object.assign(S.P,{A:0,B:0,C:0});
+  defMotors();renderMotors();
+}
+
+/* ====== tick ====== */
+function tick(){
+  const st=steamSolve(),el=elecSolve(st);
+  const isl70=el.islands.find(i=>i.nodes.has('S70L'))||el.islands[0];
+  let fT=60;
+  if(!isl70.grid&&!isl70.dead){const d=isl70.cap-isl70.load;fT=d>=0?60:60+d*0.25;}
+  if(isl70.dead&&!isl70.grid)fT=0;
+  S.f+=(fT-S.f)*0.12;
+
+  if(!S.blackout){
+    if(S.f<58.8&&!S.shedEmcc&&isl70.nodes.has('S70R')){S.shedEmcc=true;log('UFLS stage 1: EMCC loads shed (f<58.8)','warn');}
+    if(S.f<58.0&&S.bk._78L&&isl70.nodes.has('S78L')){setBk('_78L',false,'UFLS stage 2 (f<58.0)');}
+    if(S.f<57.2&&S.bk._78R&&isl70.nodes.has('S78R')){setBk('_78R',false,'UFLS stage 3 (f<57.2)');}
+    if(S.f<56.4&&!isl70.grid&&isl70.gens.length){
+      ['A','B','C'].forEach(k=>S.bk[k]=false);S.blackout=true;
+      log('Island collapse — all generators tripped (f<56.4)','bad');}
+  }
+  if(isl70.grid){S.blackout=false;
+    if(S.shedEmcc&&S.f>59.8){S.shedEmcc=false;log('EMCC loads restored','ok');}}
+
+  if(Math.abs(el.trfFlow)>TRF_LIM){S.trfTimer+=0.15;
+    if(S.trfTimer>2){setBk('_70Trf',false,`Protection: transformer overload (${el.trfFlow.toFixed(0)} MW)`);S.trfTimer=0;}}
+  else S.trfTimer=0;
+  if(Math.abs(el.linkFlow)>LINK_LIM){S.linkTimer+=0.15;
+    if(S.linkTimer>2){setBk('_82Link',false,'Protection: MARAFIQ LINK overload');S.linkTimer=0;}}
+  else S.linkTimer=0;
+
+  for(const k of ['A','B','C']){
+    const isl=el.islands.find(i=>i.nodes.has('G'+k));
+    let tgt=0;
+    if(isl&&S.bk[k]&&!isl.dead){const sh=isl.cap>0?st.Ps[k]/isl.cap:0;tgt=isl.gen*sh;}
+    S.P[k]+=Math.max(-0.7,Math.min(0.7,tgt-S.P[k]));
+  }
+  render(st,el);
+}
+
+const fmt=(x,d=1)=>x.toFixed(d);
+function render(st,el){
+  S.fShown+=(S.f-S.fShown)*0.4;
+  const hz=fmt(S.fShown,2);
+  $('mHz').textContent=hz+' Hz';
+  $('mHz').setAttribute('fill',Math.abs(S.fShown-60)<0.3?'#1e8e3e':(Math.abs(S.fShown-60)<1.5?'#b7791f':'#c5221f'));
+  const totGen=S.P.A+S.P.B+S.P.C;
+  const totLoad=el.islands.reduce((s,i)=>s+(i.dead?0:i.load),0);
+  $('mStats').textContent=`Gen ${fmt(totGen)} · Load ${fmt(totLoad)} · Import ${fmt(el.imp)} · Export ${fmt(el.exp)} · Curtailed ${fmt(el.curt)} MW`;
+
+  $('roBoiler').textContent=S.boiler+' t/h';
+  $('roVhp').textContent=fmt(st.vhpP,0)+' bar';
+  $('roHp').textContent=fmt(st.hpP,0)+' bar';
+  $('roHp').setAttribute('fill',st.hpP<34?'#c5221f':'#b34700');
+  $('roHpd').textContent=S.hpd+' t/h';
+  $('roLd').textContent=S.ld+'%';$('roLdF').textContent=fmt(st.ldFlow,0)+' t/h';
+  $('roInt').textContent=S.intDem+' MW';
+  for(const k of ['A','B','C']){
+    $('roP'+k).textContent=fmt(S.P[k])+' MW';
+    $('roM'+k).textContent=fmt(S.P[k]>0.2?st.m[k]*(S.P[k]/Math.max(.01,st.Ps[k])):0,0)+' t/h';
+    $('roV'+k).textContent=S.v[k]+'%';
+    $('gen'+k).setAttribute('fill',S.P[k]>0.3?'#aed6f1':'#e3e8ee');
+    $('v'+k).querySelector('path').setAttribute('fill',S.v[k]===0?'#c5221f':'#fff');
+    $('x'+k).querySelector('path').setAttribute('fill',S.xo[k]?'#fff':'#c5221f');
+  }
+  $('vLd').querySelector('path').setAttribute('fill',S.ld===0?'#c5221f':'#fff');
+  $('roTrf').textContent=(el.trfFlow>0?'▲ ':'▼ ')+fmt(Math.abs(el.trfFlow))+' MW';
+  $('roTrf').setAttribute('fill',Math.abs(el.trfFlow)>TRF_LIM?'#c5221f':'#16233f');
+  $('roLink').textContent=fmt(Math.abs(el.linkFlow))+' MW';
+  $('roLink').setAttribute('fill',Math.abs(el.linkFlow)>LINK_LIM?'#c5221f':'#1b2a5e');
+  $('roImp').textContent='Import '+fmt(el.imp,0)+' MW';
+  $('roEmcc').textContent=S.shedEmcc?'SHED':S.emcc+' MW';
+  $('roEmcc').setAttribute('fill',S.shedEmcc?'#c5221f':'#16233f');
+  $('roGen').textContent=fmt(totGen,0)+' MW';
+  $('ro78L').textContent=load78('L')+' MW';
+  $('ro78R').textContent=load78('R')+' MW';
+  $('ro78L').setAttribute('fill',el.live.S78L?'#2e86c1':'#b9c2cc');
+  $('ro78R').setAttribute('fill',el.live.S78R?'#2e86c1':'#b9c2cc');
+
+  for(const elid of Object.keys(BKMAP)){
+    const k=BKMAP[elid],closed=S.bk[k],r=$(elid);
+    const col=r.getAttribute('stroke');
+    r.setAttribute('fill',closed?col:'#fff');
+    r.setAttribute('stroke-dasharray',closed?'':'3 2');
+  }
+  const busMap={bus82L:'S82L',bus82R:'S82R',bus70L:'S70L',bus70R:'S70R',bus78L:'S78L',bus78R:'S78R'};
+  for(const[bid,node]of Object.entries(busMap)){
+    const live=el.live[node],base=bid.startsWith('bus82')?'#e8b400':'#5ba7d9';
+    $(bid).setAttribute('stroke',live?base:'#b9c2cc');
+  }
+  $('lnLink').setAttribute('stroke',el.live.LNK?'#1b2a5e':'#b9c2cc');
+  $('lnFeed').setAttribute('stroke',(S.bk._78L&&el.live.S70L)?'#16233f':'#b9c2cc');
+  $('lnA').setAttribute('stroke',S.bk.A&&S.P.A>0.3?'#5ba7d9':'#b9c2cc');
+  $('lnB').setAttribute('stroke',S.bk.B&&S.P.B>0.3?'#5ba7d9':'#b9c2cc');
+  $('lnC').setAttribute('stroke',S.bk.C&&S.P.C>0.3?'#5ba7d9':'#b9c2cc');
+}
+
+resetAll();
+log('Simulation started — STG-A & B in service (15 MW each), STG-C standby, SS82 tie closed (normal export path)','ok');
+setInterval(tick,150);
+</script>
+</body>
+</html>
